@@ -19,7 +19,7 @@ Bambu Lab H2C → Home Assistant (Bambu Lab integration) → InfluxDB → Grafan
 | Print Overview | Status, current stage, progress, online |
 | Current Job | Task, time remaining, finish time, layer and total layers, active tray, door |
 | Temperatures | Left and right nozzles, bed and chamber, actual vs target |
-| AMS Units | Humidity, temperature and drying per unit; tray color, material and percent remaining; humidity and temperature history |
+| AMS Units | Humidity, temperature and drying per unit; tray color, material, percent and estimated grams remaining; humidity and temperature history |
 | Hotend Rack (Vortek) | State, filament, nozzle, hours and wear for hotends 1–6; holder position and state |
 | Maintenance & Diagnostics | Total print hours, fan speeds, Wi-Fi signal, HMS error count, firmware, MQTT connection mode |
 
