@@ -19,7 +19,7 @@ Bambu Lab H2C → Home Assistant (Bambu Lab integration) → InfluxDB → Grafan
 | Print Overview | Status, current stage, progress, online |
 | Current Job | Task, time remaining, finish time, layer and total layers, active tray, door |
 | Temperatures | Left and right nozzles, bed and chamber, actual vs target |
-| AMS Units | Humidity, temperature and drying per unit; tray color, material and percent remaining; humidity and temperature history |
+| AMS Units | Humidity, temperature and drying per unit; tray color, material, percent and estimated grams remaining; humidity and temperature history |
 | Hotend Rack (Vortek) | State, filament, nozzle, hours and wear for hotends 1–6; holder position and state |
 | Maintenance & Diagnostics | Total print hours, fan speeds, Wi-Fi signal, HMS error count, firmware, MQTT connection mode |
 
@@ -46,21 +46,30 @@ The queries expect this layout:
 | Fields | `state` for text, `value` for numbers, plus entity attributes such as `remain`, `color_str` and `name_str` |
 | Measurement | The unit (`°C`, `%`, `h`), or `units` for entities without one |
 
-An example `configuration.yaml` entry:
+#### Connection
+
+Set up the connection in the Home Assistant UI: go to **Settings → Devices & services → Add integration → InfluxDB**, choose InfluxDB 2.x and enter:
+
+| Field | Value |
+|---|---|
+| URL | `http://<influxdb-host>:8086` |
+| Organization | Your InfluxDB organization |
+| Bucket | `homeassistant` |
+| Token | An InfluxDB token with write access to the bucket |
+| Verify SSL | Off for plain HTTP |
+
+#### Options
+
+Options such as the default measurement, tags and filters are still set in `configuration.yaml`:
 
 ```yaml
 influxdb:
-  api_version: 2
-  host: <influxdb-host>
-  port: 8086
-  ssl: false
-  token: !secret influxdb_token
-  organization: <organization-id>
-  bucket: homeassistant
   default_measurement: units
 ```
 
-Depending on your Home Assistant version, the connection settings may be configured in the UI instead. If you filter which entities are recorded, include the printer's and AMS units' `sensor` and `binary_sensor` entities, among others shown by the integration.
+Restart Home Assistant after changing this file. If you filter which entities are recorded, include the printer's and AMS units' `sensor` and `binary_sensor` entities, among others shown by the integration.
+
+If your `influxdb:` block still has connection settings (`api_version`, `host`, `port`, `ssl`, `token`, `organization`, `bucket`), Home Assistant imports them into the UI. Once the connection appears under **Devices & services**, remove those keys from the file. See the [integration documentation](https://www.home-assistant.io/integrations/influxdb/).
 
 ### 3. Import the dashboard
 

@@ -1178,6 +1178,33 @@
                 ]
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Grams Remaining"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "massg"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "-1": {
+                        "color": "text",
+                        "index": 0,
+                        "text": "Unknown"
+                      }
+                    },
+                    "type": "value"
+                  }
+                ]
+              }
+            ]
           }
         ]
       },
@@ -1204,11 +1231,30 @@
             "type": "influxdb",
             "uid": "${datasource}"
           },
-          "query": "import \"regexp\"\nimport \"strings\"\n\nfrom(bucket: \"${bucket}\")\n  |> range(start: -30d)\n  |> filter(fn: (r) => r.entity_id =~ /^${device}_ams_(ht_)?[0-9]+_tray_[0-9]+$/)\n  |> filter(fn: (r) => r._field == \"name_str\" or r._field == \"type_str\" or r._field == \"color_str\" or r._field == \"color_name_str\" or r._field == \"remain\")\n  |> map(fn: (r) => ({_time: r._time, entity_id: r.entity_id, _field: r._field, _value: string(v: r._value)}))\n  |> group(columns: [\"entity_id\", \"_field\"])\n  |> sort(columns: [\"_time\"])\n  |> last(column: \"_time\")\n  |> map(fn: (r) => ({r with unit: regexp.replaceAllString(r: /^.*_ams_((ht_)?[0-9]+)_.*$/, v: r.entity_id, t: \"$1\")}))\n  |> map(fn: (r) => ({r with ams: if r.unit =~ /^ht_/ then \"AMS HT \" + strings.trimPrefix(v: r.unit, prefix: \"ht_\") else \"AMS Pro \" + r.unit}))\n  |> map(fn: (r) => ({ams: r.ams, tray: regexp.replaceAllString(r: /^.*_tray_/, v: r.entity_id, t: \"\"), _field: r._field, _value: r._value}))\n  |> group()\n  |> pivot(rowKey: [\"ams\", \"tray\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({\n      AMS: r.ams,\n      Tray: r.tray,\n      Swatch: if exists r.color_str and strings.strlen(v: r.color_str) >= 7 and not r.color_str =~ /00$/ then \"<span style=\\\"color:\" + strings.substring(v: r.color_str, start: 0, end: 7) + \"\\\">██████</span>\" else \"\",\n      Color: if exists r.color_name_str then r.color_name_str else r.color_str,\n      Material: if exists r.type_str then r.type_str else \"\",\n      Filament: if exists r.name_str then r.name_str else \"\",\n      Remaining: if exists r.remain then float(v: r.remain) else -1.0,\n  }))\n  |> sort(columns: [\"AMS\", \"Tray\"])",
+          "query": "import \"regexp\"\nimport \"strings\"\n\nfrom(bucket: \"${bucket}\")\n  |> range(start: -30d)\n  |> filter(fn: (r) => r.entity_id =~ /^${device}_ams_(ht_)?[0-9]+_tray_[0-9]+$/)\n  |> filter(fn: (r) => r._field == \"name_str\" or r._field == \"type_str\" or r._field == \"color_str\" or r._field == \"color_name_str\" or r._field == \"remain\" or r._field == \"tray_weight\")\n  |> map(fn: (r) => ({_time: r._time, entity_id: r.entity_id, _field: r._field, _value: string(v: r._value)}))\n  |> group(columns: [\"entity_id\", \"_field\"])\n  |> sort(columns: [\"_time\"])\n  |> last(column: \"_time\")\n  |> map(fn: (r) => ({r with unit: regexp.replaceAllString(r: /^.*_ams_((ht_)?[0-9]+)_.*$/, v: r.entity_id, t: \"$1\")}))\n  |> map(fn: (r) => ({r with ams: if r.unit =~ /^ht_/ then \"AMS HT \" + strings.trimPrefix(v: r.unit, prefix: \"ht_\") else \"AMS Pro \" + r.unit}))\n  |> map(fn: (r) => ({ams: r.ams, tray: regexp.replaceAllString(r: /^.*_tray_/, v: r.entity_id, t: \"\"), _field: r._field, _value: r._value}))\n  |> group()\n  |> pivot(rowKey: [\"ams\", \"tray\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({\n      AMS: r.ams,\n      Tray: r.tray,\n      Swatch: if exists r.color_str and strings.strlen(v: r.color_str) >= 7 and not r.color_str =~ /00$/ then \"<span style=\\\"color:\" + strings.substring(v: r.color_str, start: 0, end: 7) + \"\\\">██████</span>\" else \"\",\n      Color: if exists r.color_name_str then r.color_name_str else r.color_str,\n      Material: if exists r.type_str then r.type_str else \"\",\n      Filament: if exists r.name_str then r.name_str else \"\",\n      Remaining: if exists r.remain then float(v: r.remain) else -1.0,\n      \"Grams Remaining\": if exists r.remain and exists r.tray_weight and float(v: r.remain) >= 0.0 and float(v: r.tray_weight) > 0.0 then float(v: r.remain) * float(v: r.tray_weight) / 100.0 else -1.0,\n  }))\n  |> sort(columns: [\"AMS\", \"Tray\"])",
           "refId": "A"
         }
       ],
       "title": "Trays",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "renameByName": {},
+            "indexByName": {
+              "AMS": 0,
+              "Tray": 1,
+              "Swatch": 2,
+              "Color": 3,
+              "Material": 4,
+              "Filament": 5,
+              "Remaining": 6,
+              "Grams Remaining": 7
+            }
+          }
+        }
+      ],
       "type": "table"
     },
     {
